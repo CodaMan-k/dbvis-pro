@@ -8,6 +8,8 @@ import type {
   BookmarkItem,
   ConnectionProfile,
   DatabaseInfo,
+  DriverDescriptor,
+  DriverManagerStatus,
   ErdGraph,
   ExplainResult,
   ExportConfig,
@@ -75,6 +77,15 @@ export async function pickOpenFile(extensions: string[]): Promise<string | null>
 }
 
 export const api = {
+  // Drivers
+  listDrivers: () => invoke<DriverManagerStatus>('list_drivers'),
+  downloadJdbcDriver: (driverId: string) =>
+    invoke<DriverDescriptor>('download_jdbc_driver', { driverId }),
+  registerCustomJdbcJar: (driverId: string, jarPath: string) =>
+    invoke<DriverDescriptor>('register_custom_jdbc_jar', { driverId, jarPath }),
+  createDemoSqliteDb: (filePath?: string) =>
+    invoke<ConnectionProfile>('create_demo_sqlite_db', { filePath }),
+
   // Vault
   vaultStatus: () => invoke<VaultStatus>('vault_status'),
   vaultSetupMasterPassword: (password: string) =>

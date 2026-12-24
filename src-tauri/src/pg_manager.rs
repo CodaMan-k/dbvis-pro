@@ -316,6 +316,7 @@ impl PgConnectionManager {
         let r = row?;
         Ok(TestConnectionResult {
             ok: true,
+            driver: profile.driver.clone(),
             server_version: r.get(0),
             latency_ms: t0.elapsed().as_millis() as u64,
             ssl_used,
@@ -361,6 +362,7 @@ impl PgConnectionManager {
         let read_only = profile.read_only;
         let profile_name = profile.name.clone();
         let conn_id = profile.id.clone();
+        let handle_driver = profile.driver.clone();
 
         let handle = Arc::new(PgConnectionHandle {
             profile,
@@ -378,6 +380,7 @@ impl PgConnectionManager {
         Ok(ActiveConnectionInfo {
             connection_id: conn_id,
             profile_name,
+            driver: handle_driver.clone(),
             database: db,
             server_version,
             current_user,
@@ -459,12 +462,17 @@ pub async fn connect_from_url(url_str: &str) -> AppResult<(Arc<Client>, String)>
     let profile = ConnectionProfile {
         id: "cli".into(),
         name: "CLI".into(),
+        driver: "postgresql".into(),
         folder: "".into(),
         color: "#3b82f6".into(),
         env_tag: "".into(),
         host: host.clone(),
         port,
         database: database.clone(),
+        file_path: "".into(),
+        jdbc_url: "".into(),
+        jdbc_driver_class: "".into(),
+        jdbc_jar_path: "".into(),
         username,
         password,
         ssl_mode,

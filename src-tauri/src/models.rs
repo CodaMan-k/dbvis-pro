@@ -35,17 +35,29 @@ impl Default for SshAuthType {
 pub struct ConnectionProfile {
     pub id: String,
     pub name: String,
+    #[serde(default = "default_driver")]
+    pub driver: String,
     #[serde(default)]
     pub folder: String,
     #[serde(default = "default_color")]
     pub color: String,
     #[serde(default)]
     pub env_tag: String,
+    #[serde(default)]
     pub host: String,
     #[serde(default = "default_port")]
     pub port: u16,
     #[serde(default = "default_db")]
     pub database: String,
+    #[serde(default)]
+    pub file_path: String,
+    #[serde(default)]
+    pub jdbc_url: String,
+    #[serde(default)]
+    pub jdbc_driver_class: String,
+    #[serde(default)]
+    pub jdbc_jar_path: String,
+    #[serde(default)]
     pub username: String,
     #[serde(default)]
     pub password: String,
@@ -73,6 +85,10 @@ pub struct ConnectionProfile {
     pub connect_timeout_secs: u64,
     #[serde(default)]
     pub read_only: bool,
+}
+
+fn default_driver() -> String {
+    "postgresql".into()
 }
 
 fn default_color() -> String {
@@ -131,6 +147,8 @@ pub struct HistoryEntry {
 #[serde(rename_all = "camelCase")]
 pub struct TestConnectionResult {
     pub ok: bool,
+    #[serde(default = "default_driver")]
+    pub driver: String,
     pub server_version: String,
     pub latency_ms: u64,
     pub ssl_used: bool,
@@ -144,6 +162,8 @@ pub struct TestConnectionResult {
 pub struct ActiveConnectionInfo {
     pub connection_id: String,
     pub profile_name: String,
+    #[serde(default = "default_driver")]
+    pub driver: String,
     pub database: String,
     pub server_version: String,
     pub current_user: String,
@@ -151,6 +171,40 @@ pub struct ActiveConnectionInfo {
     pub ssh_used: bool,
     pub read_only: bool,
     pub latency_ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriverDescriptor {
+    pub id: String,
+    pub name: String,
+    pub short_badge: String,
+    pub category: String,
+    pub engine: String, // "postgres" | "mysql" | "sqlite" | "mssql" | "clickhouse" | "jdbc"
+    pub default_port: u16,
+    pub default_database: String,
+    pub is_file_based: bool,
+    pub supports_ssl: bool,
+    pub supports_ssh: bool,
+    pub supports_schemas: bool,
+    pub supports_monitor: bool,
+    pub supports_explain: bool,
+    pub color: String,
+    pub description: String,
+    pub jdbc_maven_coord: Option<String>,
+    pub jdbc_driver_class: Option<String>,
+    pub jdbc_url_template: Option<String>,
+    pub installed: bool,
+    pub jar_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriverManagerStatus {
+    pub drivers: Vec<DriverDescriptor>,
+    pub drivers_dir: String,
+    pub java_available: bool,
+    pub java_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

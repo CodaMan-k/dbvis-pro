@@ -9,7 +9,7 @@ use std::fs;
 use std::time::Instant;
 
 #[derive(Parser)]
-#[command(name = "dbvis-cli", version = "1.0.0", about = "DbVis Pro companion PostgreSQL CLI")]
+#[command(name = "dbvis-cli", version = "1.1.0", about = "DbVis Pro companion PostgreSQL CLI")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,

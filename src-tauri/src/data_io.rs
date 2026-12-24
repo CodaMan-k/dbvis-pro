@@ -75,6 +75,17 @@ pub async fn export_data(client: &Client, cfg: &ExportConfig) -> AppResult<Expor
         rows.push(vals);
     }
 
+    write_rows_to_file(&col_names, &rows, &target_table_name, cfg, t0)
+}
+
+/// Engine-agnostic export writer shared by all database drivers.
+pub fn write_rows_to_file(
+    col_names: &[String],
+    rows: &[Vec<Value>],
+    target_table_name: &str,
+    cfg: &ExportConfig,
+    t0: Instant,
+) -> AppResult<ExportResult> {
     let format = cfg.format.to_ascii_lowercase();
     let rows_exported = rows.len();
 
@@ -94,9 +105,9 @@ pub async fn export_data(client: &Client, cfg: &ExportConfig) -> AppResult<Expor
                 .delimiter(delim)
                 .from_writer(BufWriter::new(file));
             if cfg.include_headers {
-                wtr.write_record(&col_names)?;
+                wtr.write_record(col_names)?;
             }
-            for row in &rows {
+            for row in rows {
                 let recs: Vec<String> = row.iter().map(value_to_plain_string).collect();
                 wtr.write_record(&recs)?;
             }
@@ -162,7 +173,7 @@ pub async fn export_data(client: &Client, cfg: &ExportConfig) -> AppResult<Expor
             let mut wtr = BufWriter::new(file);
             writeln!(wtr, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>")?;
             writeln!(wtr, "<rows count=\"{}\">", rows_exported)?;
-            for row in &rows {
+            for row in rows {
                 writeln!(wtr, "  <row>")?;
                 for (name, val) in col_names.iter().zip(row.iter()) {
                     let safe_tag: String = name
@@ -195,7 +206,7 @@ pub async fn export_data(client: &Client, cfg: &ExportConfig) -> AppResult<Expor
                 "| {} |",
                 col_names.iter().map(|_| "---").collect::<Vec<_>>().join(" | ")
             )?;
-            for row in &rows {
+            for row in rows {
                 let cells: Vec<String> = row
                     .iter()
                     .map(|v| {
@@ -223,7 +234,7 @@ pub async fn export_data(client: &Client, cfg: &ExportConfig) -> AppResult<Expor
                 }
                 r_idx = 1;
             }
-            for row in &rows {
+            for row in rows {
                 for (c_idx, val) in row.iter().enumerate() {
                     match val {
                         Value::Null => {}
@@ -356,7 +367,7 @@ pub fn preview_import(
     })
 }
 
-fn read_import_file(
+pub fn read_import_file(
     file_path: &str,
     fmt: &str,
     has_header: bool,

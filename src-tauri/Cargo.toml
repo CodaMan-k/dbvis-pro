@@ -1,6 +1,6 @@
 [package]
 name = "dbvis-pro"
-version = "1.0.0"
+version = "1.1.0"
 description = "DbVis Pro — PostgreSQL Studio"
 edition = "2021"
 default-run = "dbvis-pro"
@@ -50,6 +50,33 @@ rustls-native-certs = "0.8"
 webpki-roots = "1"
 postgres-types = "0.2"
 bytes = "1"
+
+# Additional built-in native drivers (pure-Rust / bundled, ring TLS)
+rusqlite = { version = "0.44", default-features = false, features = [
+    "bundled",
+    "column_decltype",
+    "serde_json",
+    "chrono",
+    "uuid",
+    "functions",
+    "limits",
+] }
+mysql_async = { version = "0.37", default-features = false, features = [
+    "default-rustls-ring",
+    "chrono",
+] }
+tiberius = { version = "0.13", default-features = false, features = [
+    "tds80",
+    "native-tls",
+    "chrono",
+    "tokio",
+    "tokio-util",
+] }
+tokio-util = { version = "0.7", features = ["compat"] }
+reqwest = { version = "0.13", default-features = false, features = [
+    "rustls-no-provider",
+    "json",
+] }
 
 # Pure-Rust SSH local port forwarding (using ring instead of aws-lc-rs)
 russh = { version = "0.67.1", default-features = false, features = [

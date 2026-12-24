@@ -6,6 +6,7 @@ import type {
   BookmarkItem,
   ConnectionProfile,
   DatabaseInfo,
+  DriverManagerStatus,
   HistoryEntry,
   SchemaInfo,
   SchemaObjects,
@@ -23,6 +24,12 @@ interface AppState {
   // Theme
   theme: 'dark' | 'light';
   toggleTheme: () => void;
+
+  // Drivers
+  driverStatus: DriverManagerStatus | null;
+  driverManagerOpen: boolean;
+  setDriverManagerOpen: (open: boolean) => void;
+  refreshDrivers: () => Promise<void>;
 
   // Vault
   vaultStatus: VaultStatus | null;
@@ -45,7 +52,8 @@ interface AppState {
   connectingId: string | null;
   connectionModalOpen: boolean;
   editingConnection: ConnectionProfile | null;
-  openNewConnectionModal: () => void;
+  preselectedDriverId: string | null;
+  openNewConnectionModal: (driverId?: string) => void;
   openEditConnectionModal: (conn: ConnectionProfile) => void;
   closeConnectionModal: () => void;
 
@@ -136,13 +144,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ theme: next });
   },
 
+  driverStatus: null,
+  driverManagerOpen: false,
+  setDriverManagerOpen: (open) => set({ driverManagerOpen: open }),
+  refreshDrivers: async () => {
+    try {
+      const ds = await api.listDrivers();
+      set({ driverStatus: ds });
+    } catch {
+      // non-fatal
+    }
+  },
+
   vaultStatus: null,
   securityModalOpen: false,
   setSecurityModalOpen: (open) => set({ securityModalOpen: open }),
 
   initVault: async () => {
     try {
-      const status = await api.vaultStatus();
+      const [status] = await Promise.all([api.vaultStatus(), get().refreshDrivers()]);
       set({ vaultStatus: status });
       if (status.unlocked) {
         await get().refreshVaultData();
@@ -192,9 +212,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   connectingId: null,
   connectionModalOpen: false,
   editingConnection: null,
-  openNewConnectionModal: () => set({ connectionModalOpen: true, editingConnection: null }),
-  openEditConnectionModal: (conn) => set({ connectionModalOpen: true, editingConnection: conn }),
-  closeConnectionModal: () => set({ connectionModalOpen: false, editingConnection: null }),
+  preselectedDriverId: null,
+  openNewConnectionModal: (driverId) =>
+    set({ connectionModalOpen: true, editingConnection: null, preselectedDriverId: driverId ?? null }),
+  openEditConnectionModal: (conn) =>
+    set({ connectionModalOpen: true, editingConnection: conn, preselectedDriverId: null }),
+  closeConnectionModal: () =>
+    set({ connectionModalOpen: false, editingConnection: null, preselectedDriverId: null }),
 
   connect: async (connectionId, databaseOverride) => {
     set({ connectingId: connectionId });

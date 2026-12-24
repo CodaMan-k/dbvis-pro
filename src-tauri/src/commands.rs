@@ -1,23 +1,88 @@
 use crate::data_io;
+use crate::drivers::catalog;
+use crate::drivers::sqlite::SqliteConnectionHandle;
+use crate::drivers::UniversalConnectionManager;
 use crate::error::{AppError, AppResult};
 use crate::models::{
     ActiveConnectionInfo, AutocompleteCatalog, BatchMutationResult, BookmarkItem,
-    ConnectionProfile, DatabaseInfo, ErdGraph, ExplainResult, ExportConfig, ExportResult,
-    HistoryEntry, ImportConfig, ImportPreview, ImportResult, QueryExecutionResult, RowMutation,
-    SchemaInfo, SchemaObjects, SeedDemoResult, ServerMonitorSnapshot, TableDataRequest,
-    TableDataResponse, TableDesignerSpec, TableDetails, TableStats, TestConnectionResult,
-    VaultStatus,
+    ConnectionProfile, DatabaseInfo, DriverDescriptor, DriverManagerStatus, ErdGraph,
+    ExplainResult, ExportConfig, ExportResult, HistoryEntry, ImportConfig, ImportPreview,
+    ImportResult, QueryExecutionResult, RowMutation, SchemaInfo, SchemaObjects, SeedDemoResult,
+    ServerMonitorSnapshot, SshAuthType, SslMode, TableDataRequest, TableDataResponse,
+    TableDesignerSpec, TableDetails, TableStats, TestConnectionResult, VaultStatus,
 };
-use crate::pg_manager::PgConnectionManager;
 use crate::query_exec;
-use crate::schema_introspect;
 use crate::vault::VaultService;
 use std::sync::Arc;
 use tauri::State;
 
 pub struct AppState {
     pub vault: Arc<VaultService>,
-    pub pg: Arc<PgConnectionManager>,
+    pub db: Arc<UniversalConnectionManager>,
+}
+
+// --- Drivers ---
+
+#[tauri::command]
+pub fn list_drivers() -> DriverManagerStatus {
+    catalog::list_driver_status()
+}
+
+#[tauri::command]
+pub async fn download_jdbc_driver(driver_id: String) -> AppResult<DriverDescriptor> {
+    catalog::download_jdbc_driver(&driver_id).await
+}
+
+#[tauri::command]
+pub fn register_custom_jdbc_jar(driver_id: String, jar_path: String) -> AppResult<DriverDescriptor> {
+    catalog::register_custom_jdbc_jar(&driver_id, &jar_path)
+}
+
+#[tauri::command]
+pub async fn create_demo_sqlite_db(
+    state: State<'_, AppState>,
+    file_path: Option<String>,
+) -> AppResult<ConnectionProfile> {
+    let target = file_path.unwrap_or_else(|| {
+        dirs::config_dir()
+            .unwrap_or_else(|| std::path::PathBuf::from("."))
+            .join("dbvis-pro")
+            .join("demo_store.sqlite")
+            .display()
+            .to_string()
+    });
+    let profile = ConnectionProfile {
+        id: String::new(),
+        name: "Demo SQLite Store".into(),
+        driver: "sqlite".into(),
+        folder: "Samples".into(),
+        color: "#06b6d4".into(),
+        env_tag: "LOCAL".into(),
+        host: String::new(),
+        port: 0,
+        database: "main".into(),
+        file_path: target,
+        jdbc_url: String::new(),
+        jdbc_driver_class: String::new(),
+        jdbc_jar_path: String::new(),
+        username: String::new(),
+        password: String::new(),
+        ssl_mode: SslMode::Disable,
+        ssl_accept_invalid_certs: false,
+        ssh_enabled: false,
+        ssh_host: String::new(),
+        ssh_port: 22,
+        ssh_user: String::new(),
+        ssh_auth_type: SshAuthType::Password,
+        ssh_password: String::new(),
+        ssh_private_key_path: String::new(),
+        ssh_passphrase: String::new(),
+        connect_timeout_secs: 10,
+        read_only: false,
+    };
+    let (h, _) = SqliteConnectionHandle::connect(profile.clone()).await?;
+    h.seed_demo_schema().await?;
+    state.vault.upsert_connection(profile)
 }
 
 // --- Vault ---
@@ -89,7 +154,7 @@ pub async fn delete_connection(
     state: State<'_, AppState>,
     connection_id: String,
 ) -> AppResult<()> {
-    state.pg.disconnect(&connection_id).await;
+    state.db.disconnect(&connection_id).await;
     state.vault.delete_connection(&connection_id)
 }
 
@@ -98,7 +163,7 @@ pub async fn test_connection(
     state: State<'_, AppState>,
     profile: ConnectionProfile,
 ) -> AppResult<TestConnectionResult> {
-    state.pg.test_connection(&profile).await
+    state.db.test_connection(&profile).await
 }
 
 #[tauri::command]
@@ -113,7 +178,7 @@ pub async fn connect_database(
             profile.database = db;
         }
     }
-    state.pg.connect(profile).await
+    state.db.connect(profile).await
 }
 
 #[tauri::command]
@@ -121,7 +186,7 @@ pub async fn disconnect_database(
     state: State<'_, AppState>,
     connection_id: String,
 ) -> AppResult<()> {
-    state.pg.disconnect(&connection_id).await;
+    state.db.disconnect(&connection_id).await;
     Ok(())
 }
 
@@ -133,7 +198,7 @@ pub async fn switch_database(
 ) -> AppResult<ActiveConnectionInfo> {
     let mut profile = state.vault.get_connection(&connection_id)?;
     profile.database = database;
-    state.pg.connect(profile).await
+    state.db.connect(profile).await
 }
 
 // --- Schema Introspection ---
@@ -143,9 +208,7 @@ pub async fn list_databases(
     state: State<'_, AppState>,
     connection_id: String,
 ) -> AppResult<Vec<DatabaseInfo>> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(None).await?;
-    schema_introspect::list_databases(&client).await
+    state.db.list_databases(&connection_id).await
 }
 
 #[tauri::command]
@@ -155,9 +218,10 @@ pub async fn list_schemas(
     database: Option<String>,
     include_system: bool,
 ) -> AppResult<Vec<SchemaInfo>> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::list_schemas(&client, include_system).await
+    state
+        .db
+        .list_schemas(&connection_id, database.as_deref(), include_system)
+        .await
 }
 
 #[tauri::command]
@@ -167,9 +231,10 @@ pub async fn list_schema_objects(
     database: Option<String>,
     schema: String,
 ) -> AppResult<SchemaObjects> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::list_schema_objects(&client, &schema).await
+    state
+        .db
+        .list_schema_objects(&connection_id, database.as_deref(), &schema)
+        .await
 }
 
 #[tauri::command]
@@ -180,9 +245,10 @@ pub async fn get_table_details(
     schema: String,
     table: String,
 ) -> AppResult<TableDetails> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::get_table_details(&client, &schema, &table).await
+    state
+        .db
+        .get_table_details(&connection_id, database.as_deref(), &schema, &table)
+        .await
 }
 
 #[tauri::command]
@@ -195,9 +261,17 @@ pub async fn get_object_ddl(
     name: String,
     oid: Option<u32>,
 ) -> AppResult<String> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::get_object_ddl(&client, &object_type, &schema, &name, oid).await
+    state
+        .db
+        .get_object_ddl(
+            &connection_id,
+            database.as_deref(),
+            &object_type,
+            &schema,
+            &name,
+            oid,
+        )
+        .await
 }
 
 #[tauri::command]
@@ -208,9 +282,10 @@ pub async fn get_table_stats(
     schema: String,
     table: String,
 ) -> AppResult<TableStats> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::get_table_stats(&client, &schema, &table).await
+    state
+        .db
+        .get_table_stats(&connection_id, database.as_deref(), &schema, &table)
+        .await
 }
 
 #[tauri::command]
@@ -220,9 +295,10 @@ pub async fn get_erd_graph(
     database: Option<String>,
     schema: String,
 ) -> AppResult<ErdGraph> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::get_erd_graph(&client, &schema).await
+    state
+        .db
+        .get_erd_graph(&connection_id, database.as_deref(), &schema)
+        .await
 }
 
 #[tauri::command]
@@ -231,9 +307,10 @@ pub async fn get_autocomplete_catalog(
     connection_id: String,
     database: Option<String>,
 ) -> AppResult<AutocompleteCatalog> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::get_autocomplete_catalog(&client).await
+    state
+        .db
+        .get_autocomplete_catalog(&connection_id, database.as_deref())
+        .await
 }
 
 // --- Query Execution & Transactions ---
@@ -248,31 +325,18 @@ pub async fn execute_sql(
     sql: String,
     max_rows: Option<usize>,
 ) -> AppResult<QueryExecutionResult> {
-    let handle = state.pg.get(&connection_id).await?;
-    let sess = handle
-        .get_or_open_session(&session_id, database.as_deref())
+    let (result, profile_name, db_name) = state
+        .db
+        .execute_sql(
+            &connection_id,
+            database.as_deref(),
+            &session_id,
+            &query_id,
+            &sql,
+            max_rows,
+        )
         .await?;
-    let _guard = sess.exec_lock.lock().await;
 
-    let cancel_token = sess.client.cancel_token();
-    state
-        .pg
-        .register_cancel_token(query_id.clone(), cancel_token)
-        .await;
-
-    let result = query_exec::execute_sql(
-        &sess.client,
-        &sql,
-        &query_id,
-        &session_id,
-        handle.profile.read_only,
-        max_rows,
-    )
-    .await;
-
-    state.pg.unregister_cancel_token(&query_id).await;
-
-    // Record history entry
     let has_err = result.statements.iter().any(|s| s.error.is_some());
     let first_err = result
         .statements
@@ -286,9 +350,9 @@ pub async fn execute_sql(
     let _ = state.vault.append_history(HistoryEntry {
         id: uuid::Uuid::new_v4().to_string(),
         sql: sql.chars().take(4000).collect(),
-        connection_id: connection_id.clone(),
-        connection_name: handle.profile.name.clone(),
-        database: sess.database.clone(),
+        connection_id,
+        connection_name: profile_name,
+        database: db_name,
         executed_at: chrono::Utc::now().to_rfc3339(),
         duration_ms: result.total_ms,
         status: if has_err { "error".into() } else { "ok".into() },
@@ -301,7 +365,7 @@ pub async fn execute_sql(
 
 #[tauri::command]
 pub async fn cancel_query(state: State<'_, AppState>, query_id: String) -> AppResult<bool> {
-    state.pg.cancel_query(&query_id).await
+    state.db.cancel_query(&query_id).await
 }
 
 #[tauri::command]
@@ -310,9 +374,7 @@ pub async fn close_query_session(
     connection_id: String,
     session_id: String,
 ) -> AppResult<()> {
-    if let Ok(handle) = state.pg.get(&connection_id).await {
-        handle.close_session(&session_id).await;
-    }
+    state.db.close_session(&connection_id, &session_id).await;
     Ok(())
 }
 
@@ -324,9 +386,10 @@ pub async fn explain_query(
     sql: String,
     analyze: bool,
 ) -> AppResult<ExplainResult> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::explain_query(&client, &sql, analyze, handle.profile.read_only).await
+    state
+        .db
+        .explain_query(&connection_id, database.as_deref(), &sql, analyze)
+        .await
 }
 
 // --- Table Data Editing ---
@@ -338,9 +401,10 @@ pub async fn fetch_table_data(
     database: Option<String>,
     request: TableDataRequest,
 ) -> AppResult<TableDataResponse> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::fetch_table_data(&client, &request).await
+    state
+        .db
+        .fetch_table_data(&connection_id, database.as_deref(), &request)
+        .await
 }
 
 #[tauri::command]
@@ -352,9 +416,10 @@ pub async fn preview_table_mutations(
     table: String,
     mutations: Vec<RowMutation>,
 ) -> AppResult<Vec<String>> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::preview_table_mutations(&client, &schema, &table, &mutations).await
+    state
+        .db
+        .preview_table_mutations(&connection_id, database.as_deref(), &schema, &table, mutations)
+        .await
 }
 
 #[tauri::command]
@@ -366,16 +431,10 @@ pub async fn apply_table_mutations(
     table: String,
     mutations: Vec<RowMutation>,
 ) -> AppResult<BatchMutationResult> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::apply_table_mutations(
-        &client,
-        &schema,
-        &table,
-        &mutations,
-        handle.profile.read_only,
-    )
-    .await
+    state
+        .db
+        .apply_table_mutations(&connection_id, database.as_deref(), &schema, &table, mutations)
+        .await
 }
 
 // --- Visual Table Designer & Object Ops ---
@@ -388,13 +447,10 @@ pub async fn preview_table_ddl(
     spec: TableDesignerSpec,
     is_new: bool,
 ) -> AppResult<String> {
-    if is_new {
-        query_exec::generate_create_table_ddl(&spec)
-    } else {
-        let handle = state.pg.get(&connection_id).await?;
-        let client = handle.get_client_for_db(database.as_deref()).await?;
-        query_exec::generate_alter_table_ddl(&client, &spec).await
-    }
+    state
+        .db
+        .preview_table_ddl(&connection_id, database.as_deref(), &spec, is_new)
+        .await
 }
 
 #[tauri::command]
@@ -404,9 +460,10 @@ pub async fn execute_ddl(
     database: Option<String>,
     ddl: String,
 ) -> AppResult<()> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::execute_ddl(&client, &ddl, handle.profile.read_only).await
+    state
+        .db
+        .execute_ddl(&connection_id, database.as_deref(), &ddl)
+        .await
 }
 
 #[tauri::command]
@@ -419,17 +476,10 @@ pub async fn drop_object(
     name: String,
     cascade: bool,
 ) -> AppResult<()> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::drop_object(
-        &client,
-        &object_type,
-        &schema,
-        &name,
-        cascade,
-        handle.profile.read_only,
-    )
-    .await
+    state
+        .db
+        .drop_object(&connection_id, database.as_deref(), &object_type, &schema, &name, cascade)
+        .await
 }
 
 #[tauri::command]
@@ -441,9 +491,10 @@ pub async fn truncate_table(
     table: String,
     cascade: bool,
 ) -> AppResult<()> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::truncate_table(&client, &schema, &table, cascade, handle.profile.read_only).await
+    state
+        .db
+        .truncate_table(&connection_id, database.as_deref(), &schema, &table, cascade)
+        .await
 }
 
 #[tauri::command]
@@ -454,9 +505,14 @@ pub async fn refresh_materialized_view(
     schema: String,
     name: String,
 ) -> AppResult<()> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::refresh_materialized_view(&client, &schema, &name, handle.profile.read_only).await
+    let handle = state.db.get(&connection_id).await?;
+    match handle {
+        crate::drivers::ActiveDriverHandle::Postgres(h) => {
+            let client = h.get_client_for_db(database.as_deref()).await?;
+            query_exec::refresh_materialized_view(&client, &schema, &name, h.profile.read_only).await
+        }
+        _ => Err(AppError::Message("Materialized view refresh is only supported on PostgreSQL.".into())),
+    }
 }
 
 #[tauri::command]
@@ -467,9 +523,10 @@ pub async fn vacuum_analyze_table(
     schema: String,
     table: String,
 ) -> AppResult<()> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::vacuum_analyze_table(&client, &schema, &table, handle.profile.read_only).await
+    state
+        .db
+        .vacuum_analyze_table(&connection_id, database.as_deref(), &schema, &table)
+        .await
 }
 
 #[tauri::command]
@@ -479,9 +536,10 @@ pub async fn seed_demo_schema(
     database: Option<String>,
     schema: Option<String>,
 ) -> AppResult<SeedDemoResult> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    query_exec::seed_demo_schema(&client, schema.as_deref(), handle.profile.read_only).await
+    state
+        .db
+        .seed_demo_schema(&connection_id, database.as_deref(), schema.as_deref())
+        .await
 }
 
 // --- Server Monitor ---
@@ -492,9 +550,10 @@ pub async fn get_server_monitor(
     connection_id: String,
     database: Option<String>,
 ) -> AppResult<ServerMonitorSnapshot> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    schema_introspect::get_server_monitor(&client).await
+    state
+        .db
+        .get_server_monitor(&connection_id, database.as_deref())
+        .await
 }
 
 #[tauri::command]
@@ -503,12 +562,11 @@ pub async fn cancel_backend(
     connection_id: String,
     pid: i32,
 ) -> AppResult<bool> {
-    let handle = state.pg.get(&connection_id).await?;
-    if handle.profile.read_only {
+    let handle = state.db.get(&connection_id).await?;
+    if handle.profile().read_only {
         return Err(AppError::ReadOnly);
     }
-    let client = handle.get_client_for_db(None).await?;
-    schema_introspect::cancel_backend(&client, pid).await
+    state.db.cancel_backend(&connection_id, pid).await
 }
 
 #[tauri::command]
@@ -517,12 +575,11 @@ pub async fn terminate_backend(
     connection_id: String,
     pid: i32,
 ) -> AppResult<bool> {
-    let handle = state.pg.get(&connection_id).await?;
-    if handle.profile.read_only {
+    let handle = state.db.get(&connection_id).await?;
+    if handle.profile().read_only {
         return Err(AppError::ReadOnly);
     }
-    let client = handle.get_client_for_db(None).await?;
-    schema_introspect::terminate_backend(&client, pid).await
+    state.db.terminate_backend(&connection_id, pid).await
 }
 
 // --- Export / Import ---
@@ -534,9 +591,10 @@ pub async fn export_data(
     database: Option<String>,
     config: ExportConfig,
 ) -> AppResult<ExportResult> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    data_io::export_data(&client, &config).await
+    state
+        .db
+        .export_data(&connection_id, database.as_deref(), &config)
+        .await
 }
 
 #[tauri::command]
@@ -556,9 +614,10 @@ pub async fn execute_import(
     database: Option<String>,
     config: ImportConfig,
 ) -> AppResult<ImportResult> {
-    let handle = state.pg.get(&connection_id).await?;
-    let client = handle.get_client_for_db(database.as_deref()).await?;
-    data_io::execute_import(&client, &config, handle.profile.read_only).await
+    state
+        .db
+        .execute_import(&connection_id, database.as_deref(), &config)
+        .await
 }
 
 // --- Bookmarks & History ---

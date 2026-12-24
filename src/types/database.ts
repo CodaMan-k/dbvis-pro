@@ -4,12 +4,17 @@ export type SshAuthType = 'password' | 'key';
 export interface ConnectionProfile {
   id: string;
   name: string;
+  driver: string;
   folder: string;
   color: string;
   envTag: string;
   host: string;
   port: number;
   database: string;
+  filePath: string;
+  jdbcUrl: string;
+  jdbcDriverClass: string;
+  jdbcJarPath: string;
   username: string;
   password: string;
   sslMode: SslMode;
@@ -24,6 +29,36 @@ export interface ConnectionProfile {
   sshPassphrase: string;
   connectTimeoutSecs: number;
   readOnly: boolean;
+}
+
+export interface DriverDescriptor {
+  id: string;
+  name: string;
+  shortBadge: string;
+  category: string;
+  engine: 'postgres' | 'mysql' | 'sqlite' | 'mssql' | 'clickhouse' | 'jdbc' | string;
+  defaultPort: number;
+  defaultDatabase: string;
+  isFileBased: boolean;
+  supportsSsl: boolean;
+  supportsSsh: boolean;
+  supportsSchemas: boolean;
+  supportsMonitor: boolean;
+  supportsExplain: boolean;
+  color: string;
+  description: string;
+  jdbcMavenCoord: string | null;
+  jdbcDriverClass: string | null;
+  jdbcUrlTemplate: string | null;
+  installed: boolean;
+  jarPath: string | null;
+}
+
+export interface DriverManagerStatus {
+  drivers: DriverDescriptor[];
+  driversDir: string;
+  javaAvailable: boolean;
+  javaVersion: string | null;
 }
 
 export interface VaultStatus {
@@ -58,6 +93,7 @@ export interface HistoryEntry {
 
 export interface TestConnectionResult {
   ok: boolean;
+  driver: string;
   serverVersion: string;
   latencyMs: number;
   sslUsed: boolean;
@@ -69,6 +105,7 @@ export interface TestConnectionResult {
 export interface ActiveConnectionInfo {
   connectionId: string;
   profileName: string;
+  driver: string;
   database: string;
   serverVersion: string;
   currentUser: string;

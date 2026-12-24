@@ -3,6 +3,7 @@ import {
   Database,
   FileCode2,
   GitFork,
+  HardDrive,
   Moon,
   Plus,
   Shield,
@@ -17,6 +18,8 @@ export function TopBar() {
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const vaultStatus = useAppStore((s) => s.vaultStatus);
   const setSecurityModalOpen = useAppStore((s) => s.setSecurityModalOpen);
+  const setDriverManagerOpen = useAppStore((s) => s.setDriverManagerOpen);
+  const driverStatus = useAppStore((s) => s.driverStatus);
   const openNewConnectionModal = useAppStore((s) => s.openNewConnectionModal);
   const openSqlTab = useAppStore((s) => s.openSqlTab);
   const openErdTab = useAppStore((s) => s.openErdTab);
@@ -41,17 +44,26 @@ export function TopBar() {
           </div>
           <span className="font-semibold text-[13px] tracking-tight">DbVis Pro</span>
           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/25">
-            PostgreSQL
+            {driverStatus ? `${driverStatus.drivers.length} Drivers` : 'Universal SQL'}
           </span>
         </div>
 
         <button
-          onClick={openNewConnectionModal}
+          onClick={() => openNewConnectionModal()}
           className="h-7 px-2.5 rounded-md text-[12px] font-medium flex items-center gap-1.5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors"
           title="New Connection"
         >
           <Plus className="w-3.5 h-3.5 text-blue-400" />
           Connection
+        </button>
+
+        <button
+          onClick={() => setDriverManagerOpen(true)}
+          className="h-7 px-2.5 rounded-md text-[12px] font-medium flex items-center gap-1.5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors"
+          title="Database Driver Manager"
+        >
+          <HardDrive className="w-3.5 h-3.5 text-sky-400" />
+          Drivers
         </button>
 
         <button

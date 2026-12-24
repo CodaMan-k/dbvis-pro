@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod data_io;
+pub mod drivers;
 pub mod error;
 pub mod models;
 pub mod pg_manager;
@@ -11,7 +12,7 @@ pub mod ssh_tunnel;
 pub mod vault;
 
 use commands::AppState;
-use pg_manager::PgConnectionManager;
+use drivers::UniversalConnectionManager;
 use std::sync::Arc;
 use vault::VaultService;
 
@@ -22,14 +23,19 @@ pub fn run() {
     let vault = Arc::new(
         VaultService::open(vault_path).expect("Failed to initialize DbVis Pro vault"),
     );
-    let pg = Arc::new(PgConnectionManager::new());
+    let db = Arc::new(UniversalConnectionManager::new());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .manage(AppState { vault, pg })
+        .manage(AppState { vault, db })
         .invoke_handler(tauri::generate_handler![
+            // Drivers
+            commands::list_drivers,
+            commands::download_jdbc_driver,
+            commands::register_custom_jdbc_jar,
+            commands::create_demo_sqlite_db,
             // Vault
             commands::vault_status,
             commands::vault_setup_master_password,

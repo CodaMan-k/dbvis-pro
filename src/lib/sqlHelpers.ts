@@ -8,10 +8,19 @@ export function qualifiedName(schema: string, name: string): string {
   return `${quoteIdent(schema)}.${quoteIdent(name)}`;
 }
 
-export function formatSql(sql: string): string {
+export function formatSql(sql: string, driver?: string): string {
   try {
+    let language: 'postgresql' | 'mysql' | 'mariadb' | 'sqlite' | 'transactsql' | 'sql' = 'postgresql';
+    if (driver) {
+      const d = driver.toLowerCase();
+      if (d === 'mysql' || d === 'tidb' || d === 'singlestore' || d === 'aurora-mysql') language = 'mysql';
+      else if (d === 'mariadb') language = 'mariadb';
+      else if (d === 'sqlite') language = 'sqlite';
+      else if (d === 'mssql' || d === 'azure-sql' || d === 'sybase') language = 'transactsql';
+      else if (['oracle', 'db2', 'snowflake', 'duckdb', 'h2', 'trino', 'clickhouse'].includes(d)) language = 'sql';
+    }
     return format(sql, {
-      language: 'postgresql',
+      language,
       tabWidth: 2,
       keywordCase: 'upper',
       linesBetweenQueries: 2,

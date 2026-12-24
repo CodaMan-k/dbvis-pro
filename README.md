@@ -1,18 +1,34 @@
-# DbVis Pro — PostgreSQL Studio
+# DbVis Pro — Universal SQL Studio
 
-A fast, lightweight native PostgreSQL desktop client & companion CLI built with **Tauri v2 (Rust) + React 19 + TypeScript + Tailwind CSS v4** — inspired by DbVisualizer Pro (with no AI bloat).
+A fast, lightweight native multi-database desktop client & companion CLI built with **Tauri v2 (Rust) + React 19 + TypeScript + Tailwind CSS v4** — inspired by DbVisualizer Pro (with no AI bloat).
 
 ## Downloads (Prebuilt macOS Apple Silicon)
 
-Download ready-to-run compiled binaries from [**GitHub Releases (v1.0.0)**](https://github.com/CodaMan-k/dbvis-pro/releases/tag/v1.0.0):
-- `DbVis Pro_1.0.0_aarch64.dmg` — macOS installer image
-- `DbVis-Pro-1.0.0-macos-arm64.app.zip` — Standalone macOS `.app` bundle
-- `dbvis-cli-1.0.0-macos-arm64.tar.gz` — Companion command-line tool
+Download ready-to-run compiled binaries from [**GitHub Releases (v1.1.0)**](https://github.com/CodaMan-k/dbvis-pro/releases/tag/v1.1.0):
+- `DbVis-Pro_1.1.0_aarch64.dmg` — macOS installer image
+- `DbVis-Pro-1.1.0-macos-arm64.app.zip` — Standalone macOS `.app` bundle
+- `dbvis-cli-1.1.0-macos-arm64.tar.gz` — Companion command-line tool
 
 > **Unsigned macOS build note:** If macOS Gatekeeper warns on first launch, run:
 > ```bash
 > xattr -cr "/Applications/DbVis Pro.app"
 > ```
+
+---
+
+## Supported Database Drivers (35 DbVisualizer Drivers)
+
+### 20 Built-in Native Drivers (Zero Setup)
+- **PostgreSQL Engine:** PostgreSQL, Amazon Redshift, CockroachDB, Greenplum, TimescaleDB, YugabyteDB, CrateDB, QuestDB, Yellowbrick, Supabase
+- **MySQL Engine (`mysql_async`):** MySQL, MariaDB, TiDB, SingleStore, Amazon Aurora MySQL
+- **SQLite Engine (`rusqlite` bundled):** SQLite 3 (local files & `:memory:`)
+- **MSSQL / TDS Engine (`tiberius`):** Microsoft SQL Server, Azure SQL Database, Sybase ASE / SAP ASE
+- **ClickHouse Engine (HTTP/HTTPS):** ClickHouse
+
+### 15 JDBC Bridge Drivers (Maven Central Auto-Download / Custom `.jar`)
+Oracle Database, IBM Db2 (LUW), Snowflake, DuckDB, H2 Database, Apache Derby, HSQLDB, Trino / Presto, Firebird, Vertica, SAP HANA, Exasol, Teradata, Amazon Athena, and Custom Type-4 JDBC `.jar` drivers.
+
+> JDBC drivers run through the built-in zero-dependency `JdbcBridge.java` bridge and require Java 11+ (`brew install openjdk`). All 20 native drivers work out of the box with no Java required.
 
 ---
 

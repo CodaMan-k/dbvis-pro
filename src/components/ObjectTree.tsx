@@ -46,6 +46,7 @@ interface ContextMenuState {
 
 export function ObjectTree() {
   const connections = useAppStore((s) => s.connections);
+  const driverStatus = useAppStore((s) => s.driverStatus);
   const activeConnections = useAppStore((s) => s.activeConnections);
   const connectingId = useAppStore((s) => s.connectingId);
   const databasesCache = useAppStore((s) => s.databasesCache);
@@ -301,6 +302,18 @@ export function ObjectTree() {
                     className={`w-2 h-2 rounded-full shrink-0 ${isConnecting ? 'animate-pulse' : ''}`}
                     style={{ backgroundColor: active ? '#10b981' : conn.color }}
                   />
+                  {(() => {
+                    const desc = driverStatus?.drivers.find((d) => d.id === conn.driver);
+                    return (
+                      <span
+                        className="text-[8.5px] font-bold px-1 py-0.5 rounded text-white shrink-0 leading-none"
+                        style={{ backgroundColor: desc?.color || '#3b82f6' }}
+                        title={desc?.name || conn.driver}
+                      >
+                        {desc?.shortBadge || 'PG'}
+                      </span>
+                    );
+                  })()}
                   <span className="truncate font-medium flex-1 text-[var(--text-primary)]">
                     {conn.name}
                   </span>

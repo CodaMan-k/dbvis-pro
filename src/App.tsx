@@ -10,6 +10,7 @@ import { ErDiagramTab } from '@/components/ErDiagramTab';
 import { QueryBuilderTab } from '@/components/QueryBuilderTab';
 import { ServerMonitorTab } from '@/components/ServerMonitorTab';
 import { ConnectionModal } from '@/components/ConnectionModal';
+import { DriverManagerModal } from '@/components/DriverManagerModal';
 import { SecuritySettingsModal, VaultGateModal } from '@/components/VaultUnlockModal';
 import { ExportModal } from '@/components/ExportModal';
 import { ImportModal } from '@/components/ImportModal';
@@ -75,6 +76,7 @@ export default function App() {
       <VaultGateModal />
       <SecuritySettingsModal />
       <ConnectionModal />
+      <DriverManagerModal />
       <ExportModal />
       <ImportModal />
       <ToastContainer />

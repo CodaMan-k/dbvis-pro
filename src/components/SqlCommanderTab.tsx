@@ -191,7 +191,7 @@ export function SqlCommanderTab({ tab }: { tab: WorkspaceTab }) {
   };
 
   const handleFormat = () => {
-    const formatted = formatSql(editorRef.current?.getValue() ?? sql);
+    const formatted = formatSql(editorRef.current?.getValue() ?? sql, activeConn?.driver);
     setSql(formatted);
     updateTab(tab.id, { sql: formatted });
   };
