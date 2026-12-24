@@ -1,0 +1,236 @@
+import { useState } from 'react';
+import {
+  Activity,
+  Database,
+  FileCode2,
+  GitFork,
+  Lock,
+  Plus,
+  Sparkles,
+  Table2,
+  Workflow,
+  Zap,
+} from 'lucide-react';
+import { api, extractErrorMessage } from '@/lib/tauri';
+import { useAppStore } from '@/store/useAppStore';
+
+export function WelcomeTab() {
+  const connections = useAppStore((s) => s.connections);
+  const activeConnections = useAppStore((s) => s.activeConnections);
+  const openNewConnectionModal = useAppStore((s) => s.openNewConnectionModal);
+  const connect = useAppStore((s) => s.connect);
+  const refreshVaultData = useAppStore((s) => s.refreshVaultData);
+  const refreshSchemas = useAppStore((s) => s.refreshSchemas);
+  const refreshSchemaObjects = useAppStore((s) => s.refreshSchemaObjects);
+  const refreshAutocomplete = useAppStore((s) => s.refreshAutocomplete);
+  const openSqlTab = useAppStore((s) => s.openSqlTab);
+  const openErdTab = useAppStore((s) => s.openErdTab);
+  const openQueryBuilderTab = useAppStore((s) => s.openQueryBuilderTab);
+  const openMonitorTab = useAppStore((s) => s.openMonitorTab);
+  const pushToast = useAppStore((s) => s.pushToast);
+
+  const [busy, setBusy] = useState(false);
+
+  const quickConnectLocal = async () => {
+    setBusy(true);
+    try {
+      let existing = connections.find(
+        (c) => (c.host === '127.0.0.1' || c.host === 'localhost') && c.port === 5432,
+      );
+      if (!existing) {
+        existing = await api.saveConnection({
+          id: '',
+          name: 'Localhost PG',
+          folder: '',
+          color: '#3b82f6',
+          envTag: 'LOCAL',
+          host: '127.0.0.1',
+          port: 5432,
+          database: 'postgres',
+          username: 'user',
+          password: '',
+          sslMode: 'prefer',
+          sslAcceptInvalidCerts: false,
+          sshEnabled: false,
+          sshHost: '',
+          sshPort: 22,
+          sshUser: '',
+          sshAuthType: 'password',
+          sshPassword: '',
+          sshPrivateKeyPath: '',
+          sshPassphrase: '',
+          connectTimeoutSecs: 10,
+          readOnly: false,
+        });
+        await refreshVaultData();
+      }
+      await connect(existing.id);
+    } catch (err) {
+      pushToast('error', 'Quick connect failed', extractErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const seedDemo = async () => {
+    const active = Object.values(activeConnections)[0];
+    if (!active) {
+      pushToast('warning', 'Connect to a database first');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await api.seedDemoSchema(active.connectionId, active.database, 'dbvis_demo');
+      await Promise.all([
+        refreshSchemas(active.connectionId, active.database),
+        refreshSchemaObjects(active.connectionId, active.database, res.schema),
+        refreshAutocomplete(active.connectionId, active.database),
+      ]);
+      pushToast(
+        'success',
+        `Seeded schema "${res.schema}"`,
+        `${res.tablesCreated} tables, ${res.rowsInserted} rows, views, matview, trigger & enum (${res.durationMs}ms)`,
+      );
+      openErdTab(active.connectionId, active.database, res.schema);
+    } catch (err) {
+      pushToast('error', 'Failed to seed demo schema', extractErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const firstActive = Object.values(activeConnections)[0];
+
+  return (
+    <div className="h-full overflow-y-auto bg-[var(--bg-app)] p-8">
+      <div className="max-w-4xl mx-auto space-y-8">
+        <div className="flex items-start justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400 text-[11px] font-medium">
+              <Database className="w-3.5 h-3.5" />
+              DbVis Pro — PostgreSQL Studio
+            </div>
+            <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
+              Fast, native PostgreSQL IDE
+            </h1>
+            <p className="text-[13.5px] text-[var(--text-secondary)] max-w-xl leading-relaxed">
+              Full DbVisualizer Pro feature set built on Tauri v2 & Rust: SQL Commander with live autocomplete,
+              transactional in-grid editing, Visual Table Designer, ER Diagrams, Explain Plan visualizer,
+              Visual Query Builder, Import/Export, SSH Tunnels, and AES-256 Master Password Vault.
+            </p>
+          </div>
+        </div>
+
+        {/* Primary Action Cards */}
+        <div className="grid grid-cols-3 gap-4">
+          <button
+            onClick={openNewConnectionModal}
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-blue-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group"
+          >
+            <div className="w-9 h-9 rounded-lg bg-blue-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <Plus className="w-4.5 h-4.5 text-blue-400" />
+            </div>
+            <div className="font-medium text-[13.5px]">New Connection</div>
+            <div className="text-[12px] text-[var(--text-muted)] mt-1">
+              Connect via direct TCP, TLS/SSL, or built-in SSH tunnel.
+            </div>
+          </button>
+
+          <button
+            disabled={busy}
+            onClick={quickConnectLocal}
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-emerald-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group disabled:opacity-50"
+          >
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <Zap className="w-4.5 h-4.5 text-emerald-400" />
+            </div>
+            <div className="font-medium text-[13.5px]">Quick Connect Localhost</div>
+            <div className="text-[12px] text-[var(--text-muted)] mt-1">
+              Connect directly to <span className="font-mono">127.0.0.1:5432/postgres</span>.
+            </div>
+          </button>
+
+          <button
+            disabled={busy || !firstActive}
+            onClick={seedDemo}
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-violet-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group disabled:opacity-50"
+          >
+            <div className="w-9 h-9 rounded-lg bg-violet-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <Sparkles className="w-4.5 h-4.5 text-violet-400" />
+            </div>
+            <div className="font-medium text-[13.5px]">Seed Demo Schema</div>
+            <div className="text-[12px] text-[var(--text-muted)] mt-1">
+              {firstActive
+                ? 'Creates dbvis_demo with 6 related tables, view, matview & ERD.'
+                : 'Connect first to create sample dbvis_demo tables.'}
+            </div>
+          </button>
+        </div>
+
+        {/* Workspace Shortcuts when connected */}
+        {firstActive && (
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4">
+            <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-3">
+              Connected: <span className="text-[var(--text-primary)]">{firstActive.profileName}</span>{' '}
+              <span className="font-mono text-blue-400">/{firstActive.database}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => openSqlTab({ connectionId: firstActive.connectionId, database: firstActive.database })}
+                className="px-3 py-1.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[12px] flex items-center gap-1.5"
+              >
+                <FileCode2 className="w-3.5 h-3.5 text-emerald-400" /> SQL Commander
+              </button>
+              <button
+                onClick={() => openQueryBuilderTab(firstActive.connectionId, firstActive.database, 'public')}
+                className="px-3 py-1.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[12px] flex items-center gap-1.5"
+              >
+                <Workflow className="w-3.5 h-3.5 text-violet-400" /> Query Builder
+              </button>
+              <button
+                onClick={() => openErdTab(firstActive.connectionId, firstActive.database, 'public')}
+                className="px-3 py-1.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[12px] flex items-center gap-1.5"
+              >
+                <GitFork className="w-3.5 h-3.5 text-cyan-400" /> ER Diagram
+              </button>
+              <button
+                onClick={() => openMonitorTab(firstActive.connectionId, firstActive.database)}
+                className="px-3 py-1.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[12px] flex items-center gap-1.5"
+              >
+                <Activity className="w-3.5 h-3.5 text-amber-400" /> Server Monitor
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Feature Overview */}
+        <div>
+          <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3">
+            Included Pro Modules
+          </h2>
+          <div className="grid grid-cols-3 gap-3 text-[12px]">
+            {[
+              { icon: FileCode2, color: 'text-emerald-400', title: 'SQL Commander', desc: 'Monaco editor, live schema completion, variables, formatting, TX control & query cancel.' },
+              { icon: Table2, color: 'text-sky-400', title: 'Data Grid & Editor', desc: 'In-grid edits, JSONB/HEX cell editors, filters, sorting, PK & ctid batch commits.' },
+              { icon: GitFork, color: 'text-cyan-400', title: 'ER Diagrams', desc: 'Auto-layout FK graphs with Dagre, search, minimap, PNG & SVG export.' },
+              { icon: Workflow, color: 'text-violet-400', title: 'Visual Query Builder', desc: 'Drag tables, configure JOIN types, aggregates, WHERE, GROUP BY & live SQL.' },
+              { icon: Activity, color: 'text-amber-400', title: 'Explain & Monitor', desc: 'Visual EXPLAIN ANALYZE plan tree, pg_stat_activity, locks & cache hit ratio.' },
+              { icon: Lock, color: 'text-rose-400', title: 'Vault & SSH Tunnel', desc: 'Argon2id + AES-256-GCM encrypted vault and pure-Rust SSH port forwarding.' },
+            ].map((f) => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3">
+                  <div className="flex items-center gap-2 font-medium text-[var(--text-primary)] mb-1">
+                    <Icon className={`w-3.5 h-3.5 ${f.color}`} />
+                    {f.title}
+                  </div>
+                  <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">{f.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,80 @@
+# DbVis Pro — PostgreSQL Studio
+
+A fast, lightweight native PostgreSQL desktop client & companion CLI built with **Tauri v2 (Rust) + React 19 + TypeScript + Tailwind CSS v4** — inspired by DbVisualizer Pro (with no AI bloat).
+
+## Downloads (Prebuilt macOS Apple Silicon)
+
+Download ready-to-run compiled binaries from [**GitHub Releases (v1.0.0)**](https://github.com/CodaMan-k/dbvis-pro/releases/tag/v1.0.0):
+- `DbVis Pro_1.0.0_aarch64.dmg` — macOS installer image
+- `DbVis-Pro-1.0.0-macos-arm64.app.zip` — Standalone macOS `.app` bundle
+- `dbvis-cli-1.0.0-macos-arm64.tar.gz` — Companion command-line tool
+
+> **Unsigned macOS build note:** If macOS Gatekeeper warns on first launch, run:
+> ```bash
+> xattr -cr "/Applications/DbVis Pro.app"
+> ```
+
+---
+
+## Features
+
+- **SQL Commander** — Offline-bundled Monaco Editor with live schema/table/column/alias/function autocomplete, multi-statement PostgreSQL-compliant splitter (`$$` dollar-quoting, nested `/* /* */ */`, `E'...'`), SQL formatting, script variables (`${var}` / `:var`), SQL bookmarks, query history, query cancellation, and per-tab transaction sessions (`AUTO` / `BEGIN` / `COMMIT` / `ROLLBACK`).
+- **Virtualized Result Grid & Cell Editors** — `@tanstack/react-virtual` grid handling large result sets smoothly, quick filter, sorting, Copy As (`CSV`, `TSV`, `JSON`, `SQL`, `Markdown`), plus dedicated Text, JSON, and Binary Hex Dump editors. Copyable error/message cards with one-click **Copy Errors** / **Copy All**.
+- **Table Data Editor** — Server-side pagination, multi-condition filters (`AND`/`OR`, parameterized SQL-injection-safe), sorting, inline cell editing, add/duplicate/delete rows, visual diff highlights, SQL preview, and transactional batch commits (supports both PK and PK-less `ctid` tables).
+- **Visual Table Designer** — Graphical `CREATE TABLE` and `ALTER TABLE` designer covering columns, types, defaults, identity, PK/Unique/Nullable, Foreign Keys, Indexes, and Check Constraints with live DDL preview.
+- **ER Diagrams** — Auto-laid-out foreign key graphs via React Flow + Dagre (`LR`/`TB` toggle, table search/highlight, MiniMap, double-click to open table, PNG/SVG export).
+- **Visual SQL Query Builder** — Drag tables from a schema picker, auto-join via foreign keys or draw custom joins (`INNER`/`LEFT`/`RIGHT`/`FULL`), configure aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), `DISTINCT`, `WHERE`, `GROUP BY`, `ORDER BY`, `LIMIT`, live SQL preview, and inline execution.
+- **Visual Explain Plan** — Parses `EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)` into an interactive node tree with cost/time percentages, bottleneck warnings, raw JSON toggle, and PNG export.
+- **Result Charts** — Interactive Bar, Line, Area, Pie/Donut, and Scatter charts via Recharts with PNG export.
+- **Import / Export** — Export to **CSV, TSV, JSON, SQL `INSERT`, XML, Excel (`.xlsx`), and Markdown**. Import **CSV / JSON** with header/type inference, column mapping, preview, and transactional batch inserts.
+- **Server Monitor** — Live `pg_stat_activity`, `pg_locks`, cache hit ratio, DB size, top tables, auto-refresh, and `pg_cancel_backend` / `pg_terminate_backend` controls.
+- **Security & Connectivity** — Pure-Rust TLS (`rustls` + `ring`: `disable`, `prefer`, `require`, `verify-ca`, `verify-full`), pure-Rust SSH local port forwarding (`russh`, password & private key auth), Read-Only connection mode, and **Argon2id + AES-256-GCM** Master Password encrypted vault.
+- **Companion CLI (`dbvis-cli`)** — Scriptable PostgreSQL CLI sharing the same `dbvis_core` Rust library.
+
+---
+
+## Performance Benchmarks (Release, macOS Apple Silicon, PostgreSQL 19.0)
+
+Measured via `cargo run --release --manifest-path src-tauri/Cargo.toml --example perf_bench`:
+- **SQL Splitter (10,000 statements, 0.85 MB):** `1.65 ms` (**511.5 MB/s**)
+- **Query Execution & Binary Decode (50,000 rows, 10 PG types):** `63.1 ms` (**792,548 rows/s**)
+- **`SELECT 1` round-trip latency:** `p50 = 0.216 ms`, `p95 = 0.247 ms`
+- **Fresh TLS connection test:** `3.28 ms`
+- **ERD graph (25 tables, 23 FKs):** `3.89 ms`
+- **Export 50,000 rows (CSV / SQL / JSON / XML):** `148 ms` / `189 ms` / `210 ms` / `271 ms`
+- **Export 25,000 rows (XLSX):** `264 ms`
+- **Import 25,000 CSV rows (1 TX):** `551 ms` (**45,344 rows/s**)
+- **Vault unlock (`Argon2id` + `AES-256-GCM`):** `18.5 ms`
+
+---
+
+## Development & Building from Source
+
+### Prerequisites
+- Node.js 20+ & npm
+- Rust (stable) & Cargo
+- Platform prerequisites for [Tauri v2](https://v2.tauri.app/start/prerequisites/)
+
+### Commands
+```bash
+# Install frontend dependencies
+npm install
+
+# Run desktop app in dev mode
+npm run tauri dev
+
+# Build production desktop bundle (.app / .dmg)
+npm run tauri build
+
+# Run unit + live PostgreSQL integration tests
+cargo test --manifest-path src-tauri/Cargo.toml
+
+# Run companion CLI
+cargo run --release --manifest-path src-tauri/Cargo.toml --bin dbvis-cli -- test --url "postgres://user@127.0.0.1:5432/postgres"
+cargo run --release --manifest-path src-tauri/Cargo.toml --bin dbvis-cli -- query --url "postgres://user@127.0.0.1:5432/postgres" --sql "SELECT version()" --format table
+cargo run --release --manifest-path src-tauri/Cargo.toml --bin dbvis-cli -- export --url "postgres://user@127.0.0.1:5432/postgres" --schema public --table users --format xlsx --output users.xlsx
+```
+
+## License
+
+MIT

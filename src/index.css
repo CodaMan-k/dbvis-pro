@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@theme inline {
+  --color-bg-app: var(--bg-app);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-active: var(--bg-active);
+  --color-bg-input: var(--bg-input);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+:root,
+html.dark {
+  color-scheme: dark;
+  --bg-app: #0c0e14;
+  --bg-panel: #12151e;
+  --bg-elevated: #181c28;
+  --bg-hover: #1f2535;
+  --bg-active: #252f46;
+  --bg-input: #0e1118;
+  --border-subtle: #212634;
+  --border-strong: #31394d;
+  --text-primary: #e6eaf2;
+  --text-secondary: #a1abc0;
+  --text-muted: #6c768c;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --row-alt: #10131c;
+  --row-selected: rgba(59, 130, 246, 0.18);
+  --row-modified: rgba(245, 158, 11, 0.16);
+  --row-inserted: rgba(16, 185, 129, 0.16);
+  --row-deleted: rgba(244, 63, 94, 0.18);
+  --scrollbar-thumb: #2b3346;
+  --scrollbar-thumb-hover: #3e4861;
+}
+
+html.light {
+  color-scheme: light;
+  --bg-app: #f3f5f8;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-hover: #eef2f7;
+  --bg-active: #e0ecff;
+  --bg-input: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --row-alt: #f8fafc;
+  --row-selected: rgba(37, 99, 235, 0.12);
+  --row-modified: rgba(245, 158, 11, 0.14);
+  --row-inserted: rgba(16, 185, 129, 0.14);
+  --row-deleted: rgba(244, 63, 94, 0.14);
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border-subtle);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+input,
+textarea,
+select,
+pre,
+code,
+.selectable,
+.selectable * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+.react-flow__background {
+  background-color: var(--bg-app);
+}
+
+.react-flow__controls button {
+  background-color: var(--bg-panel) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__controls button:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+.react-flow__minimap {
+  background-color: var(--bg-panel) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+.null-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-style: italic;
+  color: var(--text-muted);
+  background: rgba(128, 128, 128, 0.12);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.resize-handle-x {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background-color 0.12s ease;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.resize-handle-x:hover,
+.resize-handle-x[data-dragging="true"] {
+  background-color: var(--accent);
+}
+
+.resize-handle-y {
+  height: 4px;
+  cursor: row-resize;
+  background: transparent;
+  transition: background-color 0.12s ease;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.resize-handle-y:hover,
+.resize-handle-y[data-dragging="true"] {
+  background-color: var(--accent);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
