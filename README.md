@@ -2,9 +2,15 @@
 
 A fast, lightweight native multi-database desktop client & companion CLI built with **Tauri v2 (Rust) + React 19 + TypeScript + Tailwind CSS v4** — inspired by DbVisualizer Pro (with no AI bloat).
 
-## Downloads (Prebuilt macOS Apple Silicon)
+## Downloads (Prebuilt macOS & Windows)
 
 Download ready-to-run compiled binaries from [**GitHub Releases (v1.1.0)**](https://github.com/CodaMan-k/dbvis-pro/releases/tag/v1.1.0):
+
+**Windows (x64)**
+- `DbVis.Pro_1.1.0_x64_en-US.msi` — Windows MSI installer
+- `dbvis-pro.exe` — Standalone portable Windows executable
+
+**macOS (Apple Silicon)**
 - `DbVis-Pro_1.1.0_aarch64.dmg` — macOS installer image
 - `DbVis-Pro-1.1.0-macos-arm64.app.zip` — Standalone macOS `.app` bundle
 - `dbvis-cli-1.1.0-macos-arm64.tar.gz` — Companion command-line tool
@@ -49,9 +55,11 @@ Oracle Database, IBM Db2 (LUW), Snowflake, DuckDB, H2 Database, Apache Derby, HS
 
 ---
 
-## Performance Benchmarks (Release, macOS Apple Silicon, PostgreSQL 19.0)
+## Performance Benchmarks
 
 Measured via `cargo run --release --manifest-path src-tauri/Cargo.toml --example perf_bench`:
+
+### macOS Apple Silicon (PostgreSQL 19.0)
 - **SQL Splitter (10,000 statements, 0.85 MB):** `1.65 ms` (**511.5 MB/s**)
 - **Query Execution & Binary Decode (50,000 rows, 10 PG types):** `63.1 ms` (**792,548 rows/s**)
 - **`SELECT 1` round-trip latency:** `p50 = 0.216 ms`, `p95 = 0.247 ms`
@@ -61,6 +69,19 @@ Measured via `cargo run --release --manifest-path src-tauri/Cargo.toml --example
 - **Export 25,000 rows (XLSX):** `264 ms`
 - **Import 25,000 CSV rows (1 TX):** `551 ms` (**45,344 rows/s**)
 - **Vault unlock (`Argon2id` + `AES-256-GCM`):** `18.5 ms`
+
+### Windows x64 — Ryzen 5 7500F (PostgreSQL 17.12, SSL)
+- **SQL Splitter (10,000 statements, 0.85 MB):** `1.46 ms` (**580.88 MB/s**)
+- **Query Execution & Binary Decode (5,000 / 50,000 rows, 10 PG types):** `12.33 ms` (**405,538 rows/s**) / `158.34 ms` (**315,781 rows/s**)
+- **`SELECT 1` round-trip latency:** `min = 0.105 ms`, `p50 = 0.165 ms`, `p95 = 0.220 ms`
+- **Fresh TLS connection test:** `19.85 ms`
+- **Table Data Viewer (100k rows):** Page 1 (`LIMIT 100`) `18.59 ms` · `ILIKE + ORDER BY` `30.08 ms`
+- **Transactional Batch Mutations (500 rows, 1 TX):** INSERT `103.74 ms` · UPDATE `126.09 ms` · DELETE `115.90 ms`
+- **ERD graph (25 tables, 23 FKs):** `5.07 ms` · **Autocomplete catalog:** `4.75 ms` · **EXPLAIN ANALYZE (100k rows):** `24.04 ms`
+- **Export 50,000 rows (CSV / SQL / JSON / XML):** `205.59 ms` / `255.87 ms` / `327.95 ms` / `329.09 ms`
+- **Export 25,000 rows (XLSX):** `344.58 ms` (**72,552 rows/s**)
+- **Import 25,000 CSV rows (1 TX):** `350.60 ms` (**71,307 rows/s**)
+- **Vault unlock (`Argon2id` + `AES-256-GCM`, 50 profiles):** `16.78 ms`
 
 ---
 
