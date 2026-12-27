@@ -3,6 +3,7 @@ import {
   FileCode2,
   GitFork,
   Home,
+  Plus,
   Table2,
   Workflow,
   X,
@@ -32,10 +33,17 @@ export function TabBar() {
   const activeTabId = useAppStore((s) => s.activeTabId);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const closeTab = useAppStore((s) => s.closeTab);
+  const openSqlTab = useAppStore((s) => s.openSqlTab);
   const connections = useAppStore((s) => s.connections);
+  const activeConnections = useAppStore((s) => s.activeConnections);
+
+  const currentTab = tabs.find((t) => t.id === activeTabId);
+  const firstActive = Object.values(activeConnections)[0];
+  const ctxConnId = currentTab?.connectionId || firstActive?.connectionId;
+  const ctxDb = currentTab?.database || (ctxConnId ? activeConnections[ctxConnId]?.database : undefined);
 
   return (
-    <div className="h-9 shrink-0 flex items-center overflow-x-auto bg-[var(--bg-panel)] border-b border-[var(--border-subtle)]">
+    <div className="h-9 shrink-0 flex items-center overflow-x-auto bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] select-none">
       {tabs.map((tab) => {
         const active = tab.id === activeTabId;
         const connColor = tab.connectionId
@@ -45,10 +53,16 @@ export function TabBar() {
           <div
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`group relative h-full flex items-center gap-1.5 px-3 border-r border-[var(--border-subtle)] cursor-pointer text-[12px] max-w-[220px] shrink-0 transition-colors ${
+            onAuxClick={(e) => {
+              if (e.button === 1 && tabs.length > 1) {
+                e.preventDefault();
+                closeTab(tab.id);
+              }
+            }}
+            className={`group relative h-full flex items-center gap-1.5 px-3 border-r border-[var(--border-subtle)] cursor-pointer text-[12px] max-w-[230px] shrink-0 transition-colors ${
               active
                 ? 'bg-[var(--bg-app)] text-[var(--text-primary)] font-medium'
-                : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-secondary)]'
+                : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]/70 hover:text-[var(--text-secondary)]'
             }`}
           >
             {active && (
@@ -65,8 +79,8 @@ export function TabBar() {
                   e.stopPropagation();
                   closeTab(tab.id);
                 }}
-                className="ml-1 p-0.5 rounded opacity-60 group-hover:opacity-100 hover:bg-[var(--bg-active)]"
-                title="Close tab"
+                className="ml-1 p-0.5 rounded opacity-45 group-hover:opacity-100 hover:bg-[var(--bg-active)] transition-opacity"
+                title="Close tab (Ctrl+W)"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -74,6 +88,14 @@ export function TabBar() {
           </div>
         );
       })}
+
+      <button
+        onClick={() => openSqlTab({ connectionId: ctxConnId, database: ctxDb })}
+        className="h-7 w-7 ml-1 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors shrink-0"
+        title="New SQL Tab (Ctrl+N)"
+      >
+        <Plus className="w-3.5 h-3.5" />
+      </button>
     </div>
   );
 }

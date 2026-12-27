@@ -22,45 +22,47 @@
 :root,
 html.dark {
   color-scheme: dark;
-  --bg-app: #0c0e14;
-  --bg-panel: #12151e;
-  --bg-elevated: #181c28;
-  --bg-hover: #1f2535;
-  --bg-active: #252f46;
-  --bg-input: #0e1118;
-  --border-subtle: #212634;
-  --border-strong: #31394d;
-  --text-primary: #e6eaf2;
-  --text-secondary: #a1abc0;
-  --text-muted: #6c768c;
+  --bg-app: #0a0d14;
+  --bg-panel: #10141f;
+  --bg-elevated: #161b29;
+  --bg-hover: #1e2538;
+  --bg-active: #26314c;
+  --bg-input: #0d1018;
+  --border-subtle: #1f2636;
+  --border-strong: #323c54;
+  --text-primary: #edf1f8;
+  --text-secondary: #a4b0c7;
+  --text-muted: #6e7a94;
   --accent: #3b82f6;
   --accent-hover: #2563eb;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --row-alt: #10131c;
+  --accent-soft: rgba(59, 130, 246, 0.15);
+  --shadow-soft: 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+  --row-alt: #0f131d;
   --row-selected: rgba(59, 130, 246, 0.18);
   --row-modified: rgba(245, 158, 11, 0.16);
   --row-inserted: rgba(16, 185, 129, 0.16);
   --row-deleted: rgba(244, 63, 94, 0.18);
-  --scrollbar-thumb: #2b3346;
-  --scrollbar-thumb-hover: #3e4861;
+  --scrollbar-thumb: #2b344a;
+  --scrollbar-thumb-hover: #425070;
 }
 
 html.light {
   color-scheme: light;
-  --bg-app: #f3f5f8;
+  --bg-app: #f4f6fa;
   --bg-panel: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-hover: #eef2f7;
-  --bg-active: #e0ecff;
+  --bg-elevated: #f8fafd;
+  --bg-hover: #edf2f8;
+  --bg-active: #dceaff;
   --bg-input: #ffffff;
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #8494aa;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-soft: rgba(37, 99, 235, 0.1);
+  --shadow-soft: 0 8px 24px -12px rgba(15, 23, 42, 0.14);
   --row-alt: #f8fafc;
   --row-selected: rgba(37, 99, 235, 0.12);
   --row-modified: rgba(245, 158, 11, 0.14);
@@ -183,4 +185,28 @@ code,
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.kbd-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-app);
+  color: var(--text-muted);
+}
+
+button:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.welcome-hero-glow {
+  background: radial-gradient(
+    ellipse 70% 55% at 20% 0%,
+    rgba(59, 130, 246, 0.12),
+    transparent 70%
+  );
 }

@@ -126,11 +126,11 @@ export function WelcomeTab() {
   const firstActive = Object.values(activeConnections)[0];
 
   return (
-    <div className="h-full overflow-y-auto bg-[var(--bg-app)] p-8">
+    <div className="h-full overflow-y-auto bg-[var(--bg-app)] welcome-hero-glow p-8">
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="flex items-start justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400 text-[11px] font-medium">
+          <div className="space-y-2.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/12 border border-blue-500/25 text-blue-400 text-[11px] font-medium">
               <Database className="w-3.5 h-3.5" />
               DbVis Pro — Universal SQL Studio ({driverStatus?.drivers.length ?? 35} Drivers)
             </div>
@@ -146,16 +146,16 @@ export function WelcomeTab() {
         </div>
 
         {/* Primary Action Cards */}
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             onClick={() => openNewConnectionModal()}
-            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-blue-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group"
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-blue-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] p-4 transition-all group"
           >
-            <div className="w-9 h-9 rounded-lg bg-blue-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-lg bg-blue-500/15 border border-blue-500/20 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
               <Plus className="w-4.5 h-4.5 text-blue-400" />
             </div>
             <div className="font-medium text-[13.5px]">New Connection</div>
-            <div className="text-[12px] text-[var(--text-muted)] mt-1">
+            <div className="text-[12px] text-[var(--text-muted)] mt-1 leading-relaxed">
               Connect to any of 35 supported databases via native or JDBC drivers.
             </div>
           </button>
@@ -163,40 +163,40 @@ export function WelcomeTab() {
           <button
             disabled={busy}
             onClick={quickConnectLocal}
-            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-emerald-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group disabled:opacity-50"
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-emerald-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] p-4 transition-all group disabled:opacity-50"
           >
-            <div className="w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
               <Zap className="w-4.5 h-4.5 text-emerald-400" />
             </div>
             <div className="font-medium text-[13.5px]">Quick Connect Localhost</div>
-            <div className="text-[12px] text-[var(--text-muted)] mt-1">
-              PostgreSQL at <span className="font-mono">127.0.0.1:5432</span>.
+            <div className="text-[12px] text-[var(--text-muted)] mt-1 leading-relaxed">
+              PostgreSQL at <span className="font-mono text-[var(--text-secondary)]">127.0.0.1:5432</span>.
             </div>
           </button>
 
           <button
             disabled={busy}
             onClick={openDemoSqlite}
-            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-cyan-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group disabled:opacity-50"
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-cyan-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] p-4 transition-all group disabled:opacity-50"
           >
-            <div className="w-9 h-9 rounded-lg bg-cyan-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-lg bg-cyan-500/15 border border-cyan-500/20 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
               <Sparkles className="w-4.5 h-4.5 text-cyan-400" />
             </div>
             <div className="font-medium text-[13.5px]">Demo SQLite DB</div>
-            <div className="text-[12px] text-[var(--text-muted)] mt-1">
+            <div className="text-[12px] text-[var(--text-muted)] mt-1 leading-relaxed">
               Zero-setup local store with 6 tables, FKs, view & ERD.
             </div>
           </button>
 
           <button
             onClick={() => setDriverManagerOpen(true)}
-            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-violet-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 transition-all group"
+            className="text-left rounded-xl border border-[var(--border-subtle)] hover:border-violet-500/50 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] p-4 transition-all group"
           >
-            <div className="w-9 h-9 rounded-lg bg-violet-500/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-lg bg-violet-500/15 border border-violet-500/20 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
               <HardDrive className="w-4.5 h-4.5 text-violet-400" />
             </div>
             <div className="font-medium text-[13.5px]">Driver Manager</div>
-            <div className="text-[12px] text-[var(--text-muted)] mt-1">
+            <div className="text-[12px] text-[var(--text-muted)] mt-1 leading-relaxed">
               Browse built-in drivers & download Oracle, Snowflake, DuckDB JARs.
             </div>
           </button>

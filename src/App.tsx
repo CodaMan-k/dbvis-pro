@@ -3,6 +3,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { TopBar } from '@/components/TopBar';
 import { Sidebar } from '@/components/Sidebar';
 import { TabBar } from '@/components/TabBar';
+import { StatusBar } from '@/components/StatusBar';
 import { WelcomeTab } from '@/components/WelcomeTab';
 import { SqlCommanderTab } from '@/components/SqlCommanderTab';
 import { TableWorkspaceTab } from '@/components/TableWorkspaceTab';
@@ -20,20 +21,50 @@ export default function App() {
   const initVault = useAppStore((s) => s.initVault);
   const tabs = useAppStore((s) => s.tabs);
   const activeTabId = useAppStore((s) => s.activeTabId);
-  const [sidebarWidth, setSidebarWidth] = useState(272);
+  const openSqlTab = useAppStore((s) => s.openSqlTab);
+  const closeTab = useAppStore((s) => s.closeTab);
+  const activeConnections = useAppStore((s) => s.activeConnections);
+  const [sidebarWidth, setSidebarWidth] = useState(276);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [resizing, setResizing] = useState(false);
 
   useEffect(() => {
     initVault();
   }, [initVault]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'b') {
+        e.preventDefault();
+        setSidebarOpen((v) => !v);
+      } else if (key === 'n') {
+        e.preventDefault();
+        const currentTab = tabs.find((t) => t.id === activeTabId);
+        const firstActive = Object.values(activeConnections)[0];
+        const ctxConnId = currentTab?.connectionId || firstActive?.connectionId;
+        const ctxDb = currentTab?.database || (ctxConnId ? activeConnections[ctxConnId]?.database : undefined);
+        openSqlTab({ connectionId: ctxConnId, database: ctxDb });
+      } else if (key === 'w' && tabs.length > 1 && activeTabId) {
+        e.preventDefault();
+        closeTab(activeTabId);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tabs, activeTabId, activeConnections, openSqlTab, closeTab]);
+
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault();
+    setResizing(true);
     const startX = e.clientX;
     const startW = sidebarWidth;
     const onMove = (ev: MouseEvent) => {
-      setSidebarWidth(Math.min(480, Math.max(200, startW + (ev.clientX - startX))));
+      setSidebarWidth(Math.min(480, Math.max(210, startW + (ev.clientX - startX))));
     };
     const onUp = () => {
+      setResizing(false);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
@@ -43,11 +74,19 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden bg-[var(--bg-app)] text-[var(--text-primary)]">
-      <TopBar />
+      <TopBar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        <Sidebar width={sidebarWidth} />
-        <div className="resize-handle-x" onMouseDown={startResize} />
+        {sidebarOpen && (
+          <>
+            <Sidebar width={sidebarWidth} />
+            <div
+              className="resize-handle-x"
+              data-dragging={resizing ? 'true' : 'false'}
+              onMouseDown={startResize}
+            />
+          </>
+        )}
 
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <TabBar />
@@ -71,6 +110,8 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      <StatusBar />
 
       {/* Global Modals */}
       <VaultGateModal />
